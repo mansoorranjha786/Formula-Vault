@@ -1,0 +1,1050 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "The Formula Vault API",
+    "description": "Precision API for Creative Colorists at Midnight Mane Salon.\n\nThis API serves as a digital recipe book for stylists, managing client profiles\nand their associated color formulas. Stylists can store precise chemical ratios,\nproducts used, and processing times to ensure consistent results across\nmulti-month appointments.\n\n## Key Features\n- **Client Management**: Create, update, search, and manage client profiles\n- **Formula Records**: Link detailed color formulas to clients with full chemical specifications\n- **Product Search**: Search across all formulas by product name to track inventory impact\n- **Data Integrity**: Validation ensures no orphaned formulas and consistent data formats\n",
+    "contact": {
+      "name": "Midnight Mane Technical Team",
+      "email": "tech@midnightmane.com"
+    },
+    "license": {
+      "name": "Private - Internal Use Only"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local Development Server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Formulas",
+      "description": "Color formula record operations"
+    },
+    {
+      "name": "Clients",
+      "description": "Client profile management operations"
+    }
+  ],
+  "paths": {
+    "/api/v1/formulas": {
+      "get": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Get all formulas",
+        "description": "Returns all formula records ordered by date (most recent first). Use the filter endpoints below for targeted searches.",
+        "operationId": "getAllFormulas",
+        "responses": {
+          "200": {
+            "description": "Formulas retrieved successfully",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormulaResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Create a new formula",
+        "description": "Creates a new color formula record linked to an existing client. The client must exist before creating a formula. Processing time must be in the format '<number> minutes' (e.g., '35 minutes').",
+        "operationId": "createFormula",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormulaRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Formula created successfully",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormulaResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error in request body",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced client not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clients": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Get all clients or search",
+        "description": "Returns all client profiles. Optionally, provide a 'search' query parameter to filter by name or phone number.",
+        "operationId": "getAllClients",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Search term to filter clients by name or phone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Sophia"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Clients retrieved successfully",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Create a new client",
+        "description": "Creates a new client profile with name, phone, and optional hair type notes. Phone numbers must be unique across all clients.",
+        "operationId": "createClient",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Client created successfully",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error in request body",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Client with this phone number already exists",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/formulas/{id}": {
+      "get": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Get a formula by ID",
+        "description": "Retrieves a single formula record by its unique identifier, including the associated client name.",
+        "operationId": "getFormulaById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Formula ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Formula found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormulaResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Formula not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Delete a formula",
+        "description": "Permanently deletes a formula record. This action cannot be undone.",
+        "operationId": "deleteFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Formula ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Formula deleted successfully"
+          },
+          "404": {
+            "description": "Formula not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Update a formula",
+        "description": "Partially updates a formula record. Only the fields provided will be updated. The client association cannot be changed after creation.",
+        "operationId": "updateFormula",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Formula ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormulaUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Formula updated successfully",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormulaResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Formula not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clients/{id}": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Get a client by ID",
+        "description": "Retrieves a single client profile by their unique identifier, including the count of associated formulas.",
+        "operationId": "getClientById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Client found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Delete a client",
+        "description": "Permanently deletes a client profile and all associated formula records. This action cannot be undone.",
+        "operationId": "deleteClient",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Client deleted successfully"
+          },
+          "404": {
+            "description": "Client not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Update a client",
+        "description": "Partially updates a client profile. Only the fields provided in the request body will be updated. Omitted fields remain unchanged.",
+        "operationId": "updateClient",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Client updated successfully",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Phone number conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/formulas/search/stylist": {
+      "get": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Search formulas by stylist",
+        "description": "Retrieves all formulas created by a specific stylist. Case-insensitive partial matching.",
+        "operationId": "searchByStylist",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Stylist name to search for",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Elena"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stylist search results",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormulaResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing search term",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/formulas/search/product": {
+      "get": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Search formulas by product",
+        "description": "Searches across all formulas for a specific product name. Useful for identifying which clients are affected when a product is discontinued or recalled. The search is case-insensitive and matches partial product names.",
+        "operationId": "searchByProduct",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Product name to search for",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Wella Koleston"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product search results",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSearchResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing search term",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/formulas/search/date-range": {
+      "get": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Search formulas by date range",
+        "description": "Retrieves all formulas within a specified date range, inclusive of both start and end dates.",
+        "operationId": "searchByDateRange",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "Start date (inclusive)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2024-01-01"
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "End date (inclusive)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2024-12-31"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Date range search results",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormulaResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date range",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/formulas/client/{clientId}": {
+      "get": {
+        "tags": [
+          "Formulas"
+        ],
+        "summary": "Get formulas by client ID",
+        "description": "Retrieves all formula records associated with a specific client, ordered by date (most recent first). This is the primary way a stylist would look up a client's color history.",
+        "operationId": "getFormulasByClientId",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "description": "Client ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Formulas retrieved for client",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FormulaResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FormulaRequestDto": {
+        "type": "object",
+        "description": "Request body for creating a new color formula record",
+        "properties": {
+          "clientId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID of the client this formula belongs to",
+            "example": 1
+          },
+          "formulaDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Date the formula was applied",
+            "example": "2024-06-15"
+          },
+          "primaryStylist": {
+            "type": "string",
+            "description": "Name of the primary stylist who performed the service",
+            "example": "Elena Vasquez",
+            "maxLength": 150,
+            "minLength": 2
+          },
+          "productsUsed": {
+            "type": "array",
+            "description": "List of products/dyes/developers used in the formula",
+            "example": [
+              "Wella Koleston 6/0",
+              "Wella Koleston 7/1",
+              "Welloxon Perfect 20vol"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "mixingRatios": {
+            "type": "string",
+            "description": "The mixing ratios for the products (e.g., 1:2, 1:1:2)",
+            "example": "1:1:2",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "processingTime": {
+            "type": "string",
+            "description": "Processing/development time. Must follow the format: '<number> minutes' (e.g., '35 minutes')",
+            "example": "35 minutes",
+            "minLength": 1
+          },
+          "notes": {
+            "type": "string",
+            "description": "Additional notes about the formula application, observations, or results",
+            "example": "Base color refresh. Applied root to ends. Good gray coverage achieved.",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "clientId",
+          "formulaDate",
+          "mixingRatios",
+          "primaryStylist",
+          "processingTime",
+          "productsUsed"
+        ]
+      },
+      "FormulaResponseDto": {
+        "type": "object",
+        "description": "Response containing color formula record details",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unique formula identifier",
+            "example": 1
+          },
+          "clientId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID of the associated client",
+            "example": 1
+          },
+          "clientName": {
+            "type": "string",
+            "description": "Name of the associated client",
+            "example": "Sophia Laurent"
+          },
+          "formulaDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Date the formula was applied",
+            "example": "2024-06-15"
+          },
+          "primaryStylist": {
+            "type": "string",
+            "description": "Name of the primary stylist",
+            "example": "Elena Vasquez"
+          },
+          "productsUsed": {
+            "type": "array",
+            "description": "List of products used",
+            "example": [
+              "Wella Koleston 6/0",
+              "Wella Koleston 7/1",
+              "Welloxon Perfect 20vol"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "mixingRatios": {
+            "type": "string",
+            "description": "Mixing ratios for the products",
+            "example": "1:1:2"
+          },
+          "processingTime": {
+            "type": "string",
+            "description": "Processing/development time",
+            "example": "35 minutes"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Additional notes about the formula",
+            "example": "Base color refresh. Applied root to ends."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the formula was created",
+            "example": "2024-06-15T10:30:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the formula was last updated",
+            "example": "2024-06-15T10:30:00"
+          }
+        }
+      },
+      "ApiErrorResponse": {
+        "type": "object",
+        "description": "Standard error response",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "HTTP status code",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "description": "Error type",
+            "example": "Validation Error"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable error message",
+            "example": "Request validation failed"
+          },
+          "path": {
+            "type": "string",
+            "description": "API path that generated the error",
+            "example": "/api/v1/clients"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp of the error"
+          },
+          "details": {
+            "type": "array",
+            "description": "Detailed validation error messages",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ClientRequestDto": {
+        "type": "object",
+        "description": "Request body for creating a new client profile",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Full name of the client",
+            "example": "Sophia Laurent",
+            "maxLength": 150,
+            "minLength": 2
+          },
+          "phone": {
+            "type": "string",
+            "description": "Contact phone number",
+            "example": "555-0101",
+            "minLength": 1,
+            "pattern": "^[0-9\\-+()\\s]{7,20}$"
+          },
+          "hairTypeNotes": {
+            "type": "string",
+            "description": "Notes about the client's hair type, texture, history, and sensitivities",
+            "example": "Fine, naturally dark brown. Prone to brassiness. Sensitive scalp - patch test required.",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "ClientResponseDto": {
+        "type": "object",
+        "description": "Response containing client profile information",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unique client identifier",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Full name of the client",
+            "example": "Sophia Laurent"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Contact phone number",
+            "example": "555-0101"
+          },
+          "hairTypeNotes": {
+            "type": "string",
+            "description": "Notes about the client's hair type and history",
+            "example": "Fine, naturally dark brown. Prone to brassiness."
+          },
+          "formulaCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Total number of formulas on record for this client",
+            "example": 3
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the client record was created",
+            "example": "2024-01-15T10:30:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when the client record was last updated",
+            "example": "2024-06-20T14:45:00"
+          }
+        }
+      },
+      "FormulaUpdateDto": {
+        "type": "object",
+        "description": "Request body for updating an existing formula. All fields are optional; only provided fields will be updated.",
+        "properties": {
+          "formulaDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Date the formula was applied",
+            "example": "2024-06-15"
+          },
+          "primaryStylist": {
+            "type": "string",
+            "description": "Name of the primary stylist",
+            "example": "Elena Vasquez",
+            "maxLength": 150,
+            "minLength": 2
+          },
+          "productsUsed": {
+            "type": "array",
+            "description": "List of products used",
+            "example": [
+              "Wella Koleston 6/0",
+              "Welloxon Perfect 20vol"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "mixingRatios": {
+            "type": "string",
+            "description": "Mixing ratios",
+            "example": "1:2",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "processingTime": {
+            "type": "string",
+            "description": "Processing time in format '<number> minutes'",
+            "example": "40 minutes"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Additional notes",
+            "example": "Updated processing time after consultation.",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        }
+      },
+      "ClientUpdateDto": {
+        "type": "object",
+        "description": "Request body for updating an existing client profile. All fields are optional; only provided fields will be updated.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Full name of the client",
+            "example": "Sophia Laurent-Miller",
+            "maxLength": 150,
+            "minLength": 2
+          },
+          "phone": {
+            "type": "string",
+            "description": "Contact phone number",
+            "example": "555-0199",
+            "pattern": "^[0-9\\-+()\\s]{7,20}$"
+          },
+          "hairTypeNotes": {
+            "type": "string",
+            "description": "Notes about the client's hair type, texture, history, and sensitivities",
+            "example": "Fine, naturally dark brown. Prone to brassiness. Updated: now using bond-building treatments.",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        }
+      },
+      "ProductSearchResponseDto": {
+        "type": "object",
+        "description": "Response for product search across all formulas",
+        "properties": {
+          "searchTerm": {
+            "type": "string",
+            "description": "The product search term used",
+            "example": "Wella Koleston"
+          },
+          "matchCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of matching formulas found",
+            "example": 3
+          },
+          "formulas": {
+            "type": "array",
+            "description": "List of formulas containing the searched product",
+            "items": {
+              "$ref": "#/components/schemas/FormulaResponseDto"
+            }
+          }
+        }
+      }
+    }
+  }
+}
